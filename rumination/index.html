@@ -60,7 +60,7 @@ details{margin:0}summary{min-height:44px;display:flex;align-items:center;cursor:
 .bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px}
 .bar i{display:block;height:14px;border-radius:7px;background:var(--peri)}.bar .n{text-align:right;font-variant-numeric:tabular-nums}
 label.f{display:block;margin-top:12px;font-size:14px;color:var(--mute)}
-input[type=text],input[type=time],select{display:block;width:100%;margin-top:6px;min-height:48px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}
+input[type=text],input[type=time],select,textarea{display:block;width:100%;margin-top:6px;min-height:48px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}
 .ov{position:fixed;inset:0;background:rgba(15,10,30,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
 .sheet{position:relative;background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:26px 20px calc(26px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
 @media(min-width:600px){.ov{align-items:center}.sheet{border-radius:24px}}
@@ -71,6 +71,11 @@ input[type=text],input[type=time],select{display:block;width:100%;margin-top:6px
 .opt b{display:block;font-size:17px}.opt span{color:var(--mute);font-size:14px}
 .opt:hover{border-color:var(--peri)}
 .sw{margin-top:14px;padding:20px;border-radius:18px;background:var(--dusk);color:#fff}.sw b{font-size:20px;font-family:"Gowun Dodum",sans-serif;font-weight:400;display:block}.sw span{color:#cfc9ea;font-size:14px}
+textarea{min-height:180px;max-height:55vh;resize:vertical;line-height:1.7}
+.cnt{font-size:13px;color:var(--mute);text-align:right;margin-top:4px}
+.tx>span.mute.small{display:block}
+.full{white-space:pre-wrap;overflow-wrap:anywhere}
+.lt summary{min-height:0;display:block;color:inherit}.lt summary::marker{color:var(--mute)}.lt .full{margin-top:6px}.lt .more,.lt .less{font-size:13px;color:var(--periInk)}.lt .less,.lt[open] .fl,.lt[open] .more{display:none}.lt[open] .less{display:inline}
 .foot{font-size:13px;color:var(--mute);margin-top:28px}
 .drop{animation:drop .7s cubic-bezier(.3,1.4,.6,1) both}
 @keyframes drop{from{transform:translateY(-150px)}}
@@ -102,6 +107,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const hm=t=>{const d=new Date(t),h=d.getHours();return (h<12?'오전 ':'오후 ')+((h%12)||12)+':'+pad(d.getMinutes())};
+const firstLine=t=>{const l=String(t).split('\n').find(x=>x.trim())||'';return l.length>50?l.slice(0,50)+'…':l};
+const longText=t=>{if(!t)return '<span class="mute">(적지 않은 생각)</span>';if(t.length<=60&&!t.includes('\n'))return esc(t);return `<details class="lt"><summary><span class="fl">${esc(firstLine(t))}</span> <span class="more">펼치기</span><span class="less">접기</span></summary><div class="full">${esc(t)}</div></details>`};
 const DOW=['일','월','화','수','목','금','토'];
 const dayLabel=t=>{const k=dk(t),n=new Date();if(k===dk(n))return '오늘';const y=new Date(n);y.setDate(n.getDate()-1);if(k===dk(y))return '어제';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' ('+DOW[d.getDay()]+')'};
 const DUR={1:'방금',10:'10분쯤',30:'30분쯤',60:'1시간 넘게'};
@@ -169,15 +176,15 @@ function renderJar(){
     const left=timerEnd>Date.now();
     h+=`<section class="card due"><h2>반추 시간이에요</h2><p class="mute">하나씩 꺼내서 지금도 신경 쓰이는지 봐요. ${S.set.len}분이 지나면 남은 건 내일로 미뤄도 괜찮아요.</p>
     <div class="row"><button class="btn" data-act="timer" id="tmr">${left?'남은 시간 '+fmtLeft():S.set.len+'분 타이머 시작'}</button></div>
-    <ul class="list">${d.map(j=>`<li class="item"><span class="tx">${esc(j.text)||'<span class="mute">(적지 않은 생각)</span>'}</span>${j.checks?`<span class="tag">${j.checks+1}번째 꺼냄</span>`:''}
+    <ul class="list">${d.map(j=>`<li class="item"><div class="tx full">${esc(j.text)||'<span class="mute">(적지 않은 생각)</span>'}</div>${j.checks?`<span class="tag">${j.checks+1}번째 꺼냄</span>`:''}
       <div class="mute small">${dayLabel(j.t)} ${hm(j.t)}에 넣음</div>
       <div class="row"><button class="btn pri" data-act="ok" data-id="${j.id}">이제 괜찮아</button><button class="btn" data-act="still" data-id="${j.id}">아직 신경 쓰여</button>${j.checks?`<button class="btn" data-act="totodo" data-id="${j.id}">할 일로 바꾸기</button>`:''}</div></li>`).join('')}</ul>
     ${d.some(j=>j.checks)?'<p class="small mute">여러 번 신경 쓰이는 생각은 할 수 있는 행동이 있는지 봐요. 있다면 할 일로 바꾸고, 없다면 또 미뤄도 돼요.</p>':''}</section>`;
   }else{
     h+=`<section class="card"><h2>다음 반추 시간: ${nextLabel()}</h2><p class="mute small" style="margin:6px 0 0">${w.length?'넣어둔 생각은 그때 꺼내요. 미리 열어보면 다시 붙잡게 되기 쉬워요.':'보관함이 비어 있어요. 맴도는 생각이 생기면 위의 버튼을 눌러 넣어두세요.'}</p></section>`;
   }
-  if(w.length)h+=`<section class="card"><details><summary>기다리는 생각 ${w.length}개 (그래도 보기)</summary><ul class="list">${w.map(j=>`<li><span class="tx">${esc(j.text)||'(적지 않은 생각)'}<br><span class="mute small">${dayLabel(j.t)} ${hm(j.t)}</span></span></li>`).join('')}</ul></details></section>`;
-  if(ok.length)h+=`<section class="card"><details><summary>놓아준 생각 ${ok.length}개</summary><ul class="list">${ok.map(j=>`<li class="done"><span class="tx">${esc(j.text)||'(적지 않은 생각)'}</span><span class="mute small">${dayLabel(j.done)}</span></li>`).join('')}</ul></details></section>`;
+  if(w.length)h+=`<section class="card"><details><summary>기다리는 생각 ${w.length}개 (그래도 보기)</summary><ul class="list">${w.map(j=>`<li><span class="tx">${longText(j.text)}<span class="mute small"><span class="mute small">${dayLabel(j.t)} ${hm(j.t)}</span></span></li>`).join('')}</ul></details></section>`;
+  if(ok.length)h+=`<section class="card"><details><summary>놓아준 생각 ${ok.length}개</summary><ul class="list">${ok.map(j=>`<li class="done"><span class="tx">${longText(j.text)}</span><span class="mute small">${dayLabel(j.done)}</span></li>`).join('')}</ul></details></section>`;
   return h;
 }
 function avg(a){const v=a.map(e=>e.dur).filter(x=>x>0);return v.length?Math.round(v.reduce((s,x)=>s+x,0)/v.length):null}
@@ -192,7 +199,7 @@ function renderLog(){
    <div class="fg"><span>알아차리기까지 평균</span><b>${a1!=null?a1+'분':'—'}</b><span>${a0!=null?`지난주 ${a0}분`:'짧아질수록 빨리 알아차린 거예요'}</span></div>
    <div class="fg"><span>반추 시간엔 괜찮아진 생각</span><b>${rev.length?Math.round(first/rev.length*100)+'%':'—'}</b><span>${rev.length?`꺼내본 ${rev.length}개 중 ${first}개`:'보관함을 꺼내보면 보여요'}</span></div></div>
   <section class="card"><h2>최근 7일</h2><div class="bars">${days.map(d=>`<div class="bar"><span>${d[0]}</span><i style="width:${d[1]/mx*100}%;${d[1]?'':'background:var(--line);width:4px'}"></i><span class="n">${d[1]}</span></div>`).join('')}</div></section>
-  <section class="card"><h2>알아차린 순간들</h2>${ev.length?`<ul class="list">${ev.map(e=>`<li><span class="tx">${esc(e.text)||`<span class="mute">${e.type==='solve'?'할 일로':e.type==='loop'?'보관함으로':'알아차림'}</span>`}<br><span class="mute small">${dayLabel(e.t)} ${hm(e.t)} · ${DUR[e.dur]||'시간 모름'}${e.type?' · '+(e.type==='solve'?'해결':'보관'):''}</span></span></li>`).join('')}</ul>`:'<p class="mute small">아직 기록이 없어요.</p>'}</section>
+  <section class="card"><h2>알아차린 순간들</h2>${ev.length?`<ul class="list">${ev.map(e=>`<li><span class="tx">${e.text?longText(e.text):`<span class="mute">${e.type==='solve'?'할 일로':e.type==='loop'?'보관함으로':'알아차림'}</span><br>`}<span class="mute small">${dayLabel(e.t)} ${hm(e.t)} · ${DUR[e.dur]||'시간 모름'}${e.type?' · '+(e.type==='solve'?'해결':'보관'):''}</span></span></li>`).join('')}</ul>`:'<p class="mute small">아직 기록이 없어요.</p>'}</section>
   <section class="card"><h2>설정</h2>
    <label class="f" for="st">반추 시간 (하루 한 번 보관함을 꺼내보는 시간)<input type="time" id="st" value="${esc(S.set.time)}"></label>
    <label class="f" for="sl">반추 시간 길이<select id="sl">${[10,15,20,30].map(n=>`<option value="${n}"${+S.set.len===n?' selected':''}>${n}분</option>`).join('')}</select></label>
@@ -220,14 +227,14 @@ function renderFlow(){
   else if(F.step===3&&F.kind==='solve')b=`<h2>할 수 있는 가장 작은 행동 하나</h2><p class="lead">적어두면 머릿속에 붙들고 있지 않아도 돼요.</p>
    <form data-form="solve"><label class="f" for="fx">한 줄로<input type="text" id="fx" maxlength="120" placeholder="예: 내일 오전에 팀장님께 메일 보내기" autocomplete="off"></label>
    <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">할 일로 저장</button><button class="btn ghost" type="button" data-act="skip">건너뛰기</button></div></form>`;
-  else if(F.step===3)b=`<h2>보관함에 넣어둘게요</h2><p class="lead">무슨 생각인지 키워드만 적어요. ${nextLabel()} 반추 시간에 꺼내 볼 거예요. 그때까진 안 꺼내도 돼요.</p>
-   <form data-form="loop"><label class="f" for="fx">키워드<input type="text" id="fx" maxlength="80" placeholder="예: 어제 회의에서 한 말" autocomplete="off"></label>
+  else if(F.step===3)b=`<h2>머릿속에서 꺼내 적어요</h2><p class="lead">떠오르는 대로, 길어도 괜찮아요. 다 쓰면 보관함에 넣고 뚜껑을 닫아요. ${nextLabel()} 반추 시간에 다시 꺼내 볼 거예요.</p>
+   <form data-form="loop"><label class="f" for="fx">맴도는 생각<textarea id="fx" maxlength="5000" placeholder="예: 어제 회의에서 내가 한 말이 계속 떠오른다. 다들 이상하게 생각했을까…">${esc(S.draft||'')}</textarea></label><div class="cnt" id="cnt">${(S.draft||'').length}자 · 쓰는 중인 글은 자동 저장돼요</div>
    <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">보관함에 넣기</button></div></form>`;
   else{const s=SWITCH[F.sw%SWITCH.length];b=`<h2>이제 몸을 다른 데로 옮겨 봐요</h2><p class="lead">${F.kind==='loop'?'생각은 보관함에 잘 넣어뒀어요.':F.kind==='solve'?'할 일로 적어뒀어요.':'알아차림을 기록했어요.'}</p>
    <div class="sw"><b>${s[0]}</b><span>${s[1]}</span></div>
    <div class="row" style="margin-top:14px"><button class="btn pri" data-act="close">해볼게요</button><button class="btn" data-act="another">다른 걸로</button></div>`}
   el.innerHTML=`<div class="ov" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="알아차림 기록"><button class="x" data-act="close" aria-label="닫기">×</button>${b}</div></div>`;
-  const fx=document.getElementById('fx');if(fx)fx.focus();else{const f=el.querySelector('.sheet button:not(.x)');if(f)f.focus()}
+  const fx=document.getElementById('fx');if(fx){fx.focus();const L=fx.value.length;try{fx.setSelectionRange(L,L)}catch(e){}}else{const f=el.querySelector('.sheet button:not(.x)');if(f)f.focus()}
 }
 function closeFlow(){F=null;renderFlow();render();justAdded=null}
 function find(arr,id){return arr.find(x=>x.id===id)}
@@ -258,8 +265,11 @@ document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
   const text=(document.getElementById('fx').value||'').trim();
   if(f.dataset.form==='solve'){if(!text){document.getElementById('fx').focus();return}S.todos.push({id:uid(),t:Date.now(),text,done:false})}
-  else{const j={id:uid(),t:Date.now(),text,status:'open',checks:0};S.jar.push(j);justAdded=j.id}
+  else{const j={id:uid(),t:Date.now(),text,status:'open',checks:0};S.draft='';S.jar.push(j);justAdded=j.id}
   F.ev.text=text;save();F.step=4;renderFlow();
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='fx'&&e.target.tagName==='TEXTAREA'){S.draft=e.target.value;save();const c=document.getElementById('cnt');if(c)c.textContent=S.draft.length+'자 · 쓰는 중인 글은 자동 저장돼요'}
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='st'&&e.target.value){S.set.time=e.target.value;save();render()}
