@@ -76,6 +76,21 @@ textarea{min-height:180px;max-height:55vh;resize:vertical;line-height:1.7}
 .tx>span.mute.small{display:block}
 .full{white-space:pre-wrap;overflow-wrap:anywhere}
 .lt summary{min-height:0;display:block;color:inherit}.lt summary::marker{color:var(--mute)}.lt .full{margin-top:6px}.lt .more,.lt .less{font-size:13px;color:var(--periInk)}.lt .less,.lt[open] .fl,.lt[open] .more{display:none}.lt[open] .less{display:inline}
+.seg{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:14px;margin-right:44px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--mute);font-weight:500;font-size:15px}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.quote{margin:14px 0 4px;padding:10px 14px;border-left:3px solid var(--peri);background:var(--card);border-radius:0 12px 12px 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:auto;font-size:15px;color:var(--mute)}
+.sheet h2{margin-top:14px}
+textarea.sm{min-height:84px}
+input[type=range]{display:block;width:100%;margin-top:6px;height:32px;accent-color:var(--coral)}
+.rv{float:right;color:var(--ink);font-weight:600}
+.chips .btn.on{background:var(--peri);color:#1d2260;border-color:var(--peri)}
+.dcard{margin-top:16px;padding:26px 20px;border-radius:20px;background:var(--dusk);color:#cfc9ea;text-align:center;transition:transform 1.6s ease-in,opacity 1.6s ease-in}
+.dcard p{margin:0}.dcard b{display:block;color:#fff;font:400 22px/1.35 "Gowun Dodum",sans-serif;margin:6px 0;overflow-wrap:anywhere}
+.dcard.lv0 b{font-size:28px}
+.dcard.away{transform:translateY(-70px) scale(.9);opacity:0}
+.msg{color:var(--periInk);font-size:14px;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.dcard{transition:opacity .3s}.dcard.away{transform:none}}
 .foot{font-size:13px;color:var(--mute);margin-top:28px}
 .drop{animation:drop .7s cubic-bezier(.3,1.4,.6,1) both}
 @keyframes drop{from{transform:translateY(-150px)}}
@@ -111,6 +126,8 @@ const firstLine=t=>{const l=String(t).split('\n').find(x=>x.trim())||'';return l
 const longText=t=>{if(!t)return '<span class="mute">(적지 않은 생각)</span>';if(t.length<=60&&!t.includes('\n'))return esc(t);return `<details class="lt"><summary><span class="fl">${esc(firstLine(t))}</span> <span class="more">펼치기</span><span class="less">접기</span></summary><div class="full">${esc(t)}</div></details>`};
 const DOW=['일','월','화','수','목','금','토'];
 const dayLabel=t=>{const k=dk(t),n=new Date();if(k===dk(n))return '오늘';const y=new Date(n);y.setDate(n.getDate()-1);if(k===dk(y))return '어제';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' ('+DOW[d.getDay()]+')'};
+const TOOLS=[['ctl','통제'],['re','재평가'],['dc','디센터링']];
+const LABELS=['걱정','후회','자책','비교','가정','기타'];
 const DUR={1:'방금',10:'10분쯤',30:'30분쯤',60:'1시간+'};
 const SWITCH=[
  ['물 한 잔',''],
@@ -167,6 +184,7 @@ function renderNow(){
   ${td.length?`<ul class="list">${td.map(t=>`<li class="${t.done?'done':''}"><button class="tick" data-act="todo" data-id="${t.id}" aria-label="${t.done?'완료 취소':'완료'}">${t.done?'✓':''}</button><span class="tx">${esc(t.text)}<br><span class="mute small">${dayLabel(t.t)} ${hm(t.t)}</span></span>${t.done?`<button class="btn ghost small" data-act="deltodo" data-id="${t.id}">지우기</button>`:''}</li>`).join('')}</ul>`
   :`<p class="mute small">없음</p>`}</section>`;
 }
+function tags(j){const t=[];if(j.dc&&j.dc.label)t.push('#'+j.dc.label);if(j.re&&j.re.pre!=null&&j.re.post!=null)t.push(j.re.pre+'→'+j.re.post);if(j.ctl&&(j.ctl.can||j.ctl.cant).trim())t.push('통제');return t.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}
 function renderJar(){
   const d=due(),w=waiting(),ok=S.jar.filter(j=>j.status==='ok').sort((a,b)=>b.done-a.done);
   let h='';
@@ -174,14 +192,14 @@ function renderJar(){
     const left=timerEnd>Date.now();
     h+=`<section class="card due"><h2>반추 시간</h2>
     <div class="row"><button class="btn" data-act="timer" id="tmr">${left?fmtLeft():S.set.len+'분 타이머'}</button></div>
-    <ul class="list">${d.map(j=>`<li class="item"><div class="tx full">${esc(j.text)||'<span class="mute">(적지 않은 생각)</span>'}</div>${j.checks?`<span class="tag">${j.checks+1}번째</span>`:''}
+    <ul class="list">${d.map(j=>`<li class="item"><div class="tx full">${esc(j.text)||'<span class="mute">(적지 않은 생각)</span>'}</div>${j.checks?`<span class="tag">${j.checks+1}번째</span>`:''}${tags(j)}
       <div class="mute small">${dayLabel(j.t)} ${hm(j.t)}</div>
-      <div class="row"><button class="btn pri" data-act="ok" data-id="${j.id}">괜찮아</button><button class="btn" data-act="still" data-id="${j.id}">아직</button>${j.checks?`<button class="btn" data-act="totodo" data-id="${j.id}">할 일로</button>`:''}</div></li>`).join('')}</ul>
+      <div class="row"><button class="btn pri" data-act="ok" data-id="${j.id}">괜찮아</button><button class="btn" data-act="still" data-id="${j.id}">아직</button><button class="btn" data-act="tools" data-id="${j.id}">정리</button>${j.checks?`<button class="btn" data-act="totodo" data-id="${j.id}">할 일로</button>`:''}</div></li>`).join('')}</ul>
     </section>`;
   }else{
     h+=`<section class="card"><h2>다음 반추 ${nextLabel()}</h2>${w.length?'':'<p class="mute small" style="margin:4px 0 0">비어 있음</p>'}</section>`;
   }
-  if(w.length)h+=`<section class="card"><details><summary>대기 ${w.length}</summary><ul class="list">${w.map(j=>`<li><span class="tx">${longText(j.text)}<span class="mute small">${dayLabel(j.t)} ${hm(j.t)}</span></span></li>`).join('')}</ul></details></section>`;
+  if(w.length)h+=`<section class="card"><details><summary>대기 ${w.length}</summary><ul class="list">${w.map(j=>`<li><span class="tx">${longText(j.text)}<span class="mute small">${dayLabel(j.t)} ${hm(j.t)} ${tags(j)}</span></span><button class="btn" data-act="tools" data-id="${j.id}">정리</button></li>`).join('')}</ul></details></section>`;
   if(ok.length)h+=`<section class="card"><details><summary>놓아줌 ${ok.length}</summary><ul class="list">${ok.map(j=>`<li class="done"><span class="tx">${longText(j.text)}</span><span class="mute small">${dayLabel(j.done)}</span></li>`).join('')}</ul></details></section>`;
   return h;
 }
@@ -211,11 +229,35 @@ function render(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   document.getElementById('main').innerHTML=tab==='now'?renderNow():tab==='jar'?renderJar():renderLog();
 }
+function toolSheet(){
+  const j=find(S.jar,F.id);if(!j)return '';
+  j.ctl=j.ctl||{can:'',cant:''};j.re=j.re||{a:'',b:'',c:'',pre:null,post:null};j.dc=j.dc||{label:'',n:0};
+  const line=esc(firstLine(j.text)||'이 생각');
+  let b=`<div class="seg" role="group" aria-label="도구">${TOOLS.map(([k,n])=>`<button class="${F.tool===k?'on':''}" data-act="tool" data-v="${k}" aria-pressed="${F.tool===k}">${n}</button>`).join('')}</div>
+  <div class="quote">${esc(j.text)||'(적지 않은 생각)'}</div>`;
+  if(F.tool==='ctl')b+=`<h2>통제의 이분법</h2>
+   <label class="f" for="tc">바꿀 수 있는 것<textarea id="tc" class="sm" data-f="ctl.can" placeholder="한 줄에 하나">${esc(j.ctl.can)}</textarea></label>
+   <label class="f" for="tn">바꿀 수 없는 것<textarea id="tn" class="sm" data-f="ctl.cant" placeholder="한 줄에 하나">${esc(j.ctl.cant)}</textarea></label>
+   <div class="row" style="margin-top:14px"><button class="btn pri" data-act="ctltodo">바꿀 수 있는 것 → 할 일</button></div>${F.msg?`<p class="msg">${esc(F.msg)}</p>`:''}`;
+  else if(F.tool==='re'){const r=j.re;b+=`<h2>인지적 재평가</h2>
+   <label class="f" for="rp">지금 괴로움 <span class="rv" id="vpre">${r.pre??'-'}</span><input type="range" id="rp" min="0" max="10" value="${r.pre??5}" data-f="re.pre"></label>
+   <label class="f" for="ra">처음 든 해석<textarea id="ra" class="sm" data-f="re.a" placeholder="다들 나를 이상하게 봤다">${esc(r.a)}</textarea></label>
+   <label class="f" for="rb">다른 해석은?<textarea id="rb" class="sm" data-f="re.b" placeholder="다들 자기 일로 바빴을 수도">${esc(r.b)}</textarea></label>
+   <label class="f" for="rc">친구가 겪었다면 뭐라고 할까?<textarea id="rc" class="sm" data-f="re.c" placeholder="그 정도는 아무도 기억 못 해">${esc(r.c)}</textarea></label>
+   <label class="f" for="rq">다시 괴로움 <span class="rv" id="vpost">${r.post??'-'}</span><input type="range" id="rq" min="0" max="10" value="${r.post??r.pre??5}" data-f="re.post"></label>`}
+  else{const lv=F.lv||0;b+=`<h2>디센터링</h2>
+   <div class="chips" role="group" aria-label="생각 종류">${LABELS.map(l=>`<button class="btn ${j.dc.label===l?'on':''}" data-act="dclabel" data-v="${l}" aria-pressed="${j.dc.label===l}">${l}</button>`).join('')}</div>
+   ${F.gone?`<p class="msg">지나갔어. (${j.dc.n}번째)</p><div class="row" style="margin-top:10px"><button class="btn" data-act="dcagain">다시</button></div>`
+   :`<div class="dcard lv${lv}" id="dcard">${lv?'<p>나는 지금</p>':''}<b>‘${line}’</b>${lv===1?'<p>라는 생각을 하고 있다</p>':lv===2?'<p>라는 생각을 하고 있다는 걸<br>알아차리고 있다</p>':''}</div>
+   <div class="row" style="margin-top:14px">${lv<2?'<button class="btn pri" data-act="dcstep">한 걸음 뒤로</button>':'<button class="btn pri" data-act="drift">흘려보내기</button>'}</div>`}`}
+  return b;
+}
 function renderFlow(){
   const el=document.getElementById('flow');
   if(!F){el.innerHTML='';return}
   let b='';
-  if(F.step===1)b=`<h2>얼마나 맴돌았어?</h2><div class="chips">${[1,10,30,60].map(n=>`<button class="btn" data-act="dur" data-v="${n}">${DUR[n]}</button>`).join('')}<button class="btn" data-act="dur" data-v="0">모름</button></div>`;
+  if(F.mode==='tool')b=toolSheet();
+  else if(F.step===1)b=`<h2>얼마나 맴돌았어?</h2><div class="chips">${[1,10,30,60].map(n=>`<button class="btn" data-act="dur" data-v="${n}">${DUR[n]}</button>`).join('')}<button class="btn" data-act="dur" data-v="0">모름</button></div>`;
   else if(F.step===2)b=`<h2>이 생각은</h2>
    <button class="opt" data-act="kind" data-v="solve"><b>해결 중</b><span>할 수 있는 게 있음</span></button>
    <button class="opt" data-act="kind" data-v="loop"><b>맴도는 중</b><span>같은 생각 반복</span></button>`;
@@ -224,12 +266,12 @@ function renderFlow(){
    <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">저장</button><button class="btn ghost" type="button" data-act="skip">건너뛰기</button></div></form>`;
   else if(F.step===3)b=`<h2>적고 넣어두기</h2><p class="lead">반추 시간에 다시 봐요 · ${nextLabel()}</p>
    <form data-form="loop"><label class="f" for="fx"><textarea id="fx" aria-label="맴도는 생각" maxlength="5000" placeholder="떠오르는 대로">${esc(S.draft||'')}</textarea></label><div class="cnt" id="cnt">${(S.draft||'').length}자</div>
-   <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">넣기</button></div></form>`;
+   <div class="row" style="margin-top:14px"><button class="btn pri" type="submit">넣기</button><button class="btn" type="submit" data-go="1">넣고 정리</button></div></form>`;
   else{const s=SWITCH[F.sw%SWITCH.length];b=`<h2>잠깐 전환</h2>
    <div class="sw"><b>${s[0]}</b></div>
    <div class="row" style="margin-top:14px"><button class="btn pri" data-act="close">할게</button><button class="btn" data-act="another">다른 거</button></div>`}
   el.innerHTML=`<div class="ov" data-act="bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="알아차림 기록"><button class="x" data-act="close" aria-label="닫기">×</button>${b}</div></div>`;
-  const fx=document.getElementById('fx');if(fx){fx.focus();const L=fx.value.length;try{fx.setSelectionRange(L,L)}catch(e){}}else{const f=el.querySelector('.sheet button:not(.x)');if(f)f.focus()}
+  const fx=F.mode==='tool'?null:document.getElementById('fx');if(fx){fx.focus();const L=fx.value.length;try{fx.setSelectionRange(L,L)}catch(e){}}else{const f=el.querySelector('.sheet button:not(.x)');if(f)f.focus()}
 }
 function closeFlow(){F=null;renderFlow();render();justAdded=null}
 function find(arr,id){return arr.find(x=>x.id===id)}
@@ -245,6 +287,13 @@ document.addEventListener('click',e=>{
   if(a==='skip'){F.step=4;renderFlow();return}
   if(a==='another'){F.sw++;renderFlow();return}
   if(a==='tab'){tab=v;render();return}
+  if(a==='tools'){F={mode:'tool',id,tool:'ctl'};renderFlow();return}
+  if(a==='tool'){F.tool=v;F.msg='';F.lv=0;F.gone=false;renderFlow();return}
+  if(a==='ctltodo'){const j=find(S.jar,F.id),ls=(j.ctl.can||'').split('\n').map(x=>x.trim()).filter(Boolean);ls.forEach(x=>S.todos.push({id:uid(),t:Date.now(),text:x,done:false}));save();F.msg=ls.length?`할 일 ${ls.length}개 추가`:'바꿀 수 있는 것을 먼저 적어줘';renderFlow();return}
+  if(a==='dclabel'){const j=find(S.jar,F.id);j.dc.label=j.dc.label===v?'':v;save();renderFlow();return}
+  if(a==='dcstep'){F.lv=(F.lv||0)+1;renderFlow();return}
+  if(a==='dcagain'){F.lv=0;F.gone=false;renderFlow();return}
+  if(a==='drift'){const c=document.getElementById('dcard'),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(c)c.classList.add('away');t.disabled=true;setTimeout(()=>{const j=find(S.jar,F&&F.id);if(!j)return;j.dc.n=(j.dc.n||0)+1;save();F.gone=true;renderFlow()},rm?350:1600);return}
   if(a==='todo'){const x=find(S.todos,id);if(x){x.done=!x.done;save();render()}return}
   if(a==='deltodo'){S.todos=S.todos.filter(x=>x.id!==id);save();render();return}
   if(a==='ok'){const x=find(S.jar,id);if(x){x.status='ok';x.done=Date.now();save();render()}return}
@@ -260,10 +309,12 @@ document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
   const text=(document.getElementById('fx').value||'').trim();
   if(f.dataset.form==='solve'){if(!text){document.getElementById('fx').focus();return}S.todos.push({id:uid(),t:Date.now(),text,done:false})}
-  else{const j={id:uid(),t:Date.now(),text,status:'open',checks:0};S.draft='';S.jar.push(j);justAdded=j.id}
+  else{const j={id:uid(),t:Date.now(),text,status:'open',checks:0};S.draft='';S.jar.push(j);justAdded=j.id;if(e.submitter&&e.submitter.dataset.go){F.ev.text=text;save();F={mode:'tool',id:j.id,tool:'ctl'};renderFlow();return}}
   F.ev.text=text;save();F.step=4;renderFlow();
 });
 document.addEventListener('input',e=>{
+  const f=e.target.dataset&&e.target.dataset.f;
+  if(f&&F&&F.mode==='tool'){const j=find(S.jar,F.id);if(!j)return;const [g,k]=f.split('.');j[g][k]=e.target.type==='range'?+e.target.value:e.target.value;save();if(e.target.type==='range'){const o=document.getElementById(k==='pre'?'vpre':'vpost');if(o)o.textContent=e.target.value}return}
   if(e.target.id==='fx'&&e.target.tagName==='TEXTAREA'){S.draft=e.target.value;save();const c=document.getElementById('cnt');if(c)c.textContent=S.draft.length+'자'}
 });
 document.addEventListener('change',e=>{
